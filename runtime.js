@@ -94,6 +94,8 @@
       this.sy = 0;
       this.pointerDown = false;
       this.pointerPressed = false;
+      this.pointerReleased = false;
+      this.pointerMoved = false;
       this.taps = [];
       this.pointers = new Map();
       this._bound = false;
@@ -121,7 +123,7 @@
       const down = (e) => {
         if (this.game.paused || this.game.ended) return;
         this.game.audio.unlock();
-        canvas.setPointerCapture?.(e.pointerId);
+        try { canvas.setPointerCapture?.(e.pointerId); } catch {}
         this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         this.pointerDown = true;
         this.pointerPressed = true;
@@ -133,11 +135,13 @@
         if (!this.pointers.has(e.pointerId)) return;
         this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         this.updatePointer(e.clientX, e.clientY);
+        this.pointerMoved = true;
         e.preventDefault();
       };
       const up = (e) => {
         this.pointers.delete(e.pointerId);
         if (!this.pointers.size) this.pointerDown = false;
+        this.pointerReleased = true;
         e.preventDefault();
       };
       canvas.addEventListener('pointerdown', down, { passive: false });
@@ -219,6 +223,8 @@
     endFrame() {
       this.pressedSet.clear();
       this.pointerPressed = false;
+      this.pointerReleased = false;
+      this.pointerMoved = false;
       this.taps.length = 0;
     }
   }
@@ -597,6 +603,7 @@
       this.designH = Math.max(80, Number(this.settings.height) || 540);
       this.time = 0;
       this.sceneTime = 0;
+      this.currentDt = 1 / 60;
       this.scene = null;
       this.sceneId = '';
       this.entities = [];
@@ -658,6 +665,9 @@
         update: (gs.update || []).map((s, i) => ({ key: `gu${i}`, factory: this.makeFactory(s.code, 'Игра') })).filter((s) => s.factory),
         key: (gs.key || []).map((s, i) => ({ key: `gk${i}`, press: s.key, factory: this.makeFactory(s.code, 'Игра') })).filter((s) => s.factory),
         tap: (gs.tap || []).map((s, i) => ({ key: `gt${i}`, factory: this.makeFactory(s.code, 'Игра') })).filter((s) => s.factory),
+        pointerdown: (gs.pointerdown || []).map((s, i) => ({ key: `gpd${i}`, factory: this.makeFactory(s.code, 'Игра') })).filter((s) => s.factory),
+        pointerup: (gs.pointerup || []).map((s, i) => ({ key: `gpu${i}`, factory: this.makeFactory(s.code, 'Игра') })).filter((s) => s.factory),
+        pointermove: (gs.pointermove || []).map((s, i) => ({ key: `gpm${i}`, factory: this.makeFactory(s.code, 'Игра') })).filter((s) => s.factory),
         collide: [],
         timer: (gs.timer || []).map((s, i) => ({ key: `gr${i}`, every: Math.max(0.05, Number(s.every) || 1), factory: this.makeFactory(s.code, 'Игра') })).filter((s) => s.factory),
       };
@@ -956,6 +966,9 @@
       this.fx.clear();
       this.input.pointers.clear();
       this.input.pointerDown = false;
+      this.input.pointerPressed = false;
+      this.input.pointerReleased = false;
+      this.input.pointerMoved = false;
       for (const instance of scene.objects || []) {
         const type = this.types[instance.type];
         if (!type) continue;
@@ -1084,7 +1097,7 @@
       if (once && list.some((run) => run.key === key)) return null;
       let gen;
       try {
-        gen = factory(entity, this, this.input, 1 / 60, this.helpers());
+        gen = factory(entity, this, this.input, this.currentDt || 1 / 60, this.helpers());
       } catch (err) {
         console.error('Script start error', err);
         this.log(`Ошибка запуска скрипта: ${err.message}`);
@@ -1183,6 +1196,7 @@
     }
 
     update(dt) {
+      this.currentDt = dt;
       this.time += dt;
       this.sceneTime += dt;
       this.input.pollGamepad();
@@ -1202,6 +1216,7 @@
       this.handleCollisions();
       this.handleKeys();
       this.handleTaps();
+      this.handlePointerEvents();
       this.handleTimers();
       this.advanceAll();
 
@@ -1332,6 +1347,17 @@
           this.ensureRun(this.gameRuns, script.key, script.factory, null);
         }
       }
+    }
+
+    handlePointerEvents() {
+      const fire = (name) => {
+        for (const script of this.gameScripts[name] || []) {
+          this.ensureRun(this.gameRuns, script.key, script.factory, null);
+        }
+      };
+      if (this.input.pointerPressed) fire('pointerdown');
+      if (this.input.pointerMoved) fire('pointermove');
+      if (this.input.pointerReleased) fire('pointerup');
     }
 
     handleTimers() {

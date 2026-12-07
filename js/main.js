@@ -18,6 +18,7 @@ const TEMPLATE_ICONS = {
   platform: '<rect x="3" y="15" width="18" height="4" rx="1"/><rect x="6" y="10" width="5" height="3" rx="1"/><circle cx="16" cy="8" r="2.5"/>',
   rocket: '<path d="M14 4c3 1 5 3 6 6l-4 4-6-6 4-4Z"/><path d="m10 8-4 4 6 6 4-4M6 14l-2 6 6-2"/><circle cx="15" cy="9" r="1.2"/>',
   coin: '<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 9.5h4a1.8 1.8 0 0 1 0 3.6h-3a1.8 1.8 0 0 0 0 3.6h4"/>',
+  arena: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 9v6M9 12h6"/>',
   sparkles: '<path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="M19 16v4M17 18h4M5 3v3M3.5 4.5h3"/>',
 };
 
@@ -657,7 +658,7 @@ class BlockForgeApp {
   }
 
   async createFromTemplate(templateId, name) {
-    const template = TEMPLATES.find((item) => item.id === templateId) || TEMPLATES[3];
+    const template = TEMPLATES.find((item) => item.id === templateId) || TEMPLATES.find((item) => item.id === 'blank') || TEMPLATES[TEMPLATES.length - 1];
     const project = createProjectFromTemplate(template.id, name || template.name);
     try {
       await this.openProject(project);

@@ -399,6 +399,7 @@ a { color: var(--accent); }
 
 /* Category colors */
 .cat-motion { --bc: #1d6fa5; --tint: #38bdf8; }
+.cat-props { --bc: #475569; --tint: #94a3b8; }
 .cat-physics { --bc: #0f766e; --tint: #2dd4bf; }
 .cat-looks { --bc: #7c3aed; --tint: #c084fc; }
 .cat-control { --bc: #c2410c; --tint: #fb923c; }

@@ -1,4 +1,4 @@
-const CACHE = 'blockforge-v1';
+const CACHE = 'blockforge-v2';
 const ASSETS = [
   './',
   './index.html',

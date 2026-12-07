@@ -2,6 +2,7 @@
 
 export const CATEGORIES = [
   { id: 'motion', name: 'Движение' },
+  { id: 'props', name: 'Свойства' },
   { id: 'physics', name: 'Физика' },
   { id: 'looks', name: 'Вид' },
   { id: 'control', name: 'Управление' },
@@ -53,6 +54,21 @@ export const PROPERTIES = [
   { value: 'z', label: 'слой' },
 ];
 
+const WRITABLE_PROPERTIES = [
+  ['x', 'x (координата)'],
+  ['y', 'y (координата)'],
+  ['vx', 'скорость X'],
+  ['vy', 'скорость Y'],
+  ['rotation', 'поворот'],
+  ['width', 'ширина'],
+  ['height', 'высота'],
+  ['opacity', 'прозрачность'],
+  ['visible', 'видимость'],
+  ['z', 'слой'],
+];
+
+const NUMERIC_PROPERTIES = WRITABLE_PROPERTIES.filter(([value]) => value !== 'visible');
+
 export const SOUND_PRESETS = [
   { value: 'synth:coin', label: 'Синтез: монета' },
   { value: 'synth:jump', label: 'Синтез: прыжок' },
@@ -103,10 +119,45 @@ export const EVENT_DEFS = {
     icon: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
     fields: [{ key: 'every', type: 'number', default: 1, min: 0.1, step: 0.1 }],
   },
+  pointerdown: {
+    label: 'когда касание началось',
+    hint: 'Тап или клик в любом месте игры',
+    icon: '<path d="M9 11V4a2 2 0 0 1 4 0v7"/><path d="M13 11V6a2 2 0 0 1 4 0v7a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-2"/>',
+    fields: [],
+  },
+  pointerup: {
+    label: 'когда касание отпустили',
+    hint: 'Палец или мышь отпущены',
+    icon: '<path d="M9 11V4a2 2 0 0 1 4 0v7"/><path d="M13 11V6a2 2 0 0 1 4 0v7a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-2"/><path d="m4 4 16 16"/>',
+    fields: [],
+  },
+  pointermove: {
+    label: 'когда палец двигается',
+    hint: 'Движение пальца или мыши',
+    icon: '<path d="M9 11V4a2 2 0 0 1 4 0v7"/><path d="M13 11V6a2 2 0 0 1 4 0v7a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-2"/><path d="M3 12h4m10 0h4"/>',
+    fields: [],
+  },
 };
 
 const num = (v) => `(${Number(v) || 0})`;
 const str = (v) => JSON.stringify(String(v ?? ''));
+
+function setPropertyCode(prop, value, add = false) {
+  const v = value;
+  switch (prop) {
+    case 'x': return add ? `obj.x += ${v};` : `obj.x = ${v};`;
+    case 'y': return add ? `obj.y += ${v};` : `obj.y = ${v};`;
+    case 'vx': return add ? `obj.vx += ${v};` : `obj.vx = ${v};`;
+    case 'vy': return add ? `obj.vy += ${v};` : `obj.vy = ${v};`;
+    case 'rotation': return add ? `obj.rotation += ${v};` : `obj.rotation = ${v};`;
+    case 'width': return add ? `obj.w = Math.max(1, obj.w + ${v});` : `obj.w = Math.max(1, ${v});`;
+    case 'height': return add ? `obj.h = Math.max(1, obj.h + ${v});` : `obj.h = Math.max(1, ${v});`;
+    case 'opacity': return add ? `obj.opacity = Math.max(0, Math.min(1, obj.opacity + ${v}));` : `obj.opacity = Math.max(0, Math.min(1, ${v}));`;
+    case 'visible': return `obj.visible = Boolean(${v});`;
+    case 'z': return add ? `obj.z += ${v};` : `obj.z = ${v};`;
+    default: return '';
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Commands                                                            */
@@ -183,6 +234,47 @@ export const COMMANDS = {
     cat: 'motion', label: 'смотреть на палец',
     fields: [],
     gen: () => `obj.rotation = Math.atan2(input.py - obj.y, input.px - obj.x) * 180 / Math.PI;`,
+  },
+  setSpeedAngle: {
+    cat: 'motion', label: 'скорость {speed} под углом {angle}°',
+    fields: [{ key: 'speed', type: 'expr', default: 220 }, { key: 'angle', type: 'expr', default: 0 }],
+    gen: (b, C) => `obj.vx = helpers.cosDeg(${C.expr(b.f.angle)}) * ${C.expr(b.f.speed)}; obj.vy = helpers.sinDeg(${C.expr(b.f.angle)}) * ${C.expr(b.f.speed)};`,
+  },
+  moveTowardPointer: {
+    cat: 'motion', label: 'двигаться к пальцу со скоростью {speed}',
+    fields: [{ key: 'speed', type: 'expr', default: 240 }],
+    gen: (b, C) => `{ const _dx = input.px - obj.x; const _dy = input.py - obj.y; const _d = Math.hypot(_dx, _dy); if (_d > 2) { const _s = ${C.expr(b.f.speed)}; obj.vx = _dx / _d * _s; obj.vy = _dy / _d * _s; } else { obj.vx = 0; obj.vy = 0; } }`,
+  },
+  moveTowardTag: {
+    cat: 'motion', label: 'двигаться к тегу {tag} со скоростью {speed}',
+    fields: [
+      { key: 'tag', type: 'select', source: 'tags', default: 'player' },
+      { key: 'speed', type: 'expr', default: 120 },
+    ],
+    gen: (b, C) => `{ const _target = game.findTag(${str(b.f.tag)}); if (_target && _target !== obj) { const _dx = _target.x - obj.x; const _dy = _target.y - obj.y; const _d = Math.hypot(_dx, _dy) || 1; const _s = ${C.expr(b.f.speed)}; obj.vx = _dx / _d * _s; obj.vy = _dy / _d * _s; } else { obj.vx = 0; obj.vy = 0; } }`,
+  },
+  followPointer: {
+    cat: 'motion', label: 'телепортировать к пальцу',
+    fields: [],
+    gen: () => 'obj.x = input.px; obj.y = input.py;',
+  },
+
+  /* --- properties --- */
+  setProp: {
+    cat: 'props', label: 'свойство {prop} = {value}',
+    fields: [
+      { key: 'prop', type: 'select', options: WRITABLE_PROPERTIES, default: 'vx' },
+      { key: 'value', type: 'expr', default: 0 },
+    ],
+    gen: (b, C) => setPropertyCode(b.f.prop, C.expr(b.f.value)),
+  },
+  changeProp: {
+    cat: 'props', label: 'изменить {prop} на {value}',
+    fields: [
+      { key: 'prop', type: 'select', options: NUMERIC_PROPERTIES, default: 'x' },
+      { key: 'value', type: 'expr', default: 1 },
+    ],
+    gen: (b, C) => setPropertyCode(b.f.prop, C.expr(b.f.value), true),
   },
 
   /* --- physics --- */
@@ -352,6 +444,11 @@ export const COMMANDS = {
     cat: 'objects', label: 'создать {type} на себе',
     fields: [{ key: 'type', type: 'select', source: 'types', default: '' }],
     gen: (b) => `game.spawn(${str(b.f.type)}, obj.x, obj.y);`,
+  },
+  spawnAtPointer: {
+    cat: 'objects', label: 'создать {type} у пальца',
+    fields: [{ key: 'type', type: 'select', source: 'types', default: '' }],
+    gen: (b) => `game.spawn(${str(b.f.type)}, input.px, input.py);`,
   },
   cloneSelf: {
     cat: 'objects', label: 'создать копию себя',
@@ -621,6 +718,9 @@ export const REPORTERS = {
   pointerX: { cat: 'input', label: 'палец X', fields: [], gen: () => '(input.px)' },
   pointerY: { cat: 'input', label: 'палец Y', fields: [], gen: () => '(input.py)' },
   pointerDown: { cat: 'input', label: 'палец нажат', fields: [], gen: () => '(input.pointerDown ? 1 : 0)' },
+  pointerDistance: { cat: 'input', label: 'расстояние до пальца', fields: [], gen: () => 'Math.hypot(input.px - obj.x, input.py - obj.y)' },
+  pointerAngle: { cat: 'input', label: 'угол до пальца', fields: [], gen: () => 'Math.atan2(input.py - obj.y, input.px - obj.x) * 180 / Math.PI' },
+  touchCount: { cat: 'input', label: 'пальцев на экране', fields: [], gen: () => '(input.pointers.size)' },
   grounded: { cat: 'physics', label: 'я на земле?', fields: [], gen: () => '(obj.grounded ? 1 : 0)' },
   touchingTag: {
     cat: 'physics', label: 'касаюсь тега {tag}',

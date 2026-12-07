@@ -621,6 +621,88 @@ function buildShooter(name = 'Космический шутер') {
   return p;
 }
 
+function buildTopDown(name = 'Вид сверху') {
+  const p = baseProject(name, 960, 540);
+  const imgPlayer = ensureSprite(p, 'player');
+  const imgGem = ensureSprite(p, 'gem');
+  const imgSlime = ensureSprite(p, 'slime');
+  p.settings.gravity = 0;
+  p.settings.music = 'calm';
+  p.settings.camera = { mode: 'follow', tag: 'player', lerp: 0.12, zoom: 1 };
+  p.variables = [variable('score', 0, 'Кристаллы', true)];
+
+  const wall = {
+    id: uid('type'), name: 'Стена', w: 160, h: 48, render: 'shape', sprite: '',
+    shape: 'rect', color: '#334155', text: '', fontSize: 18, textColor: '#fff',
+    tags: ['wall'], solid: true, dynamic: false, gravityScale: 0, bounce: 0,
+    friction: 0, clamp: false, z: 2, scripts: [],
+  };
+  const player = {
+    id: uid('type'), name: 'Игрок', w: 46, h: 46, render: 'sprite', sprite: imgPlayer,
+    shape: 'circle', color: '#38bdf8', text: '', fontSize: 18, textColor: '#fff',
+    tags: ['player'], solid: false, dynamic: true, gravityScale: 0, bounce: 0,
+    friction: 0, clamp: true, z: 20,
+    scripts: [
+      script('update', [
+        cmd('setVX', { x: R.math(R.axisH(), '*', 300) }),
+        cmd('setVY', { y: R.math(R.axisV(), '*', 300) }),
+      ]),
+    ],
+  };
+  const gem = {
+    id: uid('type'), name: 'Кристалл', w: 30, h: 42, render: 'sprite', sprite: imgGem,
+    shape: 'rect', color: '#f472b6', text: '', fontSize: 18, textColor: '#fff',
+    tags: ['gem'], solid: false, dynamic: false, gravityScale: 0, bounce: 0,
+    friction: 0, clamp: false, z: 8,
+    scripts: [
+      script('update', [cmd('rotateBy', { a: 1.8 })]),
+      script('collide', [
+        cmd('changeVar', { name: 'score', value: 1 }),
+        cmd('playSound', { sound: 'synth:powerup', vol: 0.55 }),
+        cmd('burst', { color: '#f472b6', n: 14 }),
+        cmd('toast', { text: R.text('+1 кристалл'), sec: 0.7 }),
+        cmd('destroySelf'),
+      ], { tag: 'player' }),
+    ],
+  };
+  const slime = {
+    id: uid('type'), name: 'Слизень', w: 46, h: 42, render: 'sprite', sprite: imgSlime,
+    shape: 'circle', color: '#34d399', text: '', fontSize: 18, textColor: '#fff',
+    tags: ['enemy'], solid: false, dynamic: true, gravityScale: 0, bounce: 0,
+    friction: 0, clamp: true, z: 12,
+    scripts: [
+      script('update', [cmd('moveTowardTag', { tag: 'player', speed: 95 })]),
+      script('collide', [
+        cmd('playSound', { sound: 'synth:hit', vol: 0.6 }),
+        cmd('shake', { force: 11, sec: 0.35 }),
+        cmd('endLose', { text: R.text('Слизень тебя поймал!') }),
+      ], { tag: 'player' }),
+    ],
+  };
+  p.objectTypes = [player, gem, slime, wall];
+
+  const scene = makeScene('Арена', 1600, 900, '#0f1b2d');
+  place(scene, player.id, 800, 450, { z: 20 });
+  for (const [x, y] of [[320, 240], [1280, 260], [800, 720]]) {
+    place(scene, gem.id, x, y, { z: 8 });
+  }
+  place(scene, slime.id, 280, 700, { z: 12 });
+  place(scene, slime.id, 1320, 700, { z: 12 });
+  place(scene, wall.id, 520, 450, { z: 2 });
+  place(scene, wall.id, 1080, 450, { z: 2 });
+  p.scenes = [scene];
+  p.startScene = scene.id;
+  p.gameScripts = [
+    script('start', [cmd('toast', { text: R.text('Собери 3 кристалла. Двигайся стрелками или WASD'), sec: 3.2 })]),
+    script('update', [
+      cmd('ifBlock', { cond: R.cmp(R.varGet('score'), '>=', 3) }, {
+        do: [cmd('endWin', { text: R.text('Все кристаллы собраны!') })],
+      }),
+    ]),
+  ];
+  return p;
+}
+
 function buildCoins(name = 'Собери монеты') {
   const p = baseProject(name, 960, 540);
   const imgPlayer = ensureSprite(p, 'player');
@@ -728,58 +810,23 @@ function buildCoins(name = 'Собери монеты') {
   return p;
 }
 
-function buildBlank(name = 'Новая игра') {
-  const p = baseProject(name, 640, 360);
-  const imgPlayer = ensureSprite(p, 'player');
-  const imgGround = ensureSprite(p, 'ground');
-  const imgCoin = ensureSprite(p, 'coin');
-  p.settings.gravity = 1700;
+function buildBlank(name = 'Свободная сцена') {
+  const p = baseProject(name, 960, 540);
+  p.settings.gravity = 0;
   p.settings.camera = { mode: 'fixed', tag: 'player', lerp: 0.12, zoom: 1 };
-  p.variables = [variable('score', 0, 'Очки', true)];
-  const ground = {
-    id: uid('type'), name: 'Земля', w: 64, h: 32, render: 'sprite', sprite: imgGround,
-    shape: 'rect', color: '#6b4423', text: '', fontSize: 18, textColor: '#fff',
-    tags: ['ground'], solid: true, dynamic: false, gravityScale: 0, bounce: 0,
-    friction: 0.6, clamp: false, z: 0, scripts: [],
-  };
-  const player = {
-    id: uid('type'), name: 'Игрок', w: 42, h: 56, render: 'sprite', sprite: imgPlayer,
+  const base = {
+    id: uid('type'), name: 'Объект', w: 64, h: 64, render: 'shape', sprite: '',
     shape: 'rect', color: '#38bdf8', text: '', fontSize: 18, textColor: '#fff',
-    tags: ['player'], solid: false, dynamic: true, gravityScale: 1, bounce: 0,
-    friction: 0.7, clamp: false, z: 10,
-    scripts: [
-      script('update', [
-        cmd('setVX', { x: R.math(R.axisH(), '*', 240) }),
-        cmd('ifBlock', { cond: R.logic(R.keyPressed('Space'), '&&', R.grounded()) }, {
-          do: [cmd('jump', { force: 560 })],
-        }),
-      ]),
-    ],
+    tags: [], solid: false, dynamic: false, gravityScale: 0, bounce: 0,
+    friction: 0, clamp: false, z: 1, scripts: [],
   };
-  const coin = {
-    id: uid('type'), name: 'Монета', w: 30, h: 30, render: 'sprite', sprite: imgCoin,
-    shape: 'circle', color: '#fbbf24', text: '', fontSize: 18, textColor: '#fff',
-    tags: ['coin'], solid: false, dynamic: false, gravityScale: 0, bounce: 0,
-    friction: 0, clamp: false, z: 6,
-    scripts: [
-      script('update', [cmd('rotateBy', { a: 2 })]),
-      script('collide', [
-        cmd('changeVar', { name: 'score', value: 1 }),
-        cmd('playSound', { sound: 'synth:coin', vol: 0.5 }),
-        cmd('burst', { color: '#fbbf24', n: 10 }),
-        cmd('destroySelf'),
-      ], { tag: 'player' }),
-    ],
-  };
-  p.objectTypes = [ground, player, coin];
-  const scene = makeScene('Сцена 1', 640, 360, '#101826');
-  place(scene, ground.id, 320, 344, { scaleX: 10, z: 0 });
-  place(scene, player.id, 100, 300, { z: 10 });
-  place(scene, coin.id, 240, 280, { z: 6 });
+  p.objectTypes = [base];
+  const scene = makeScene('Сцена 1', 960, 540, '#101826');
+  place(scene, base.id, 480, 270, { z: 1 });
   p.scenes = [scene];
   p.startScene = scene.id;
   p.gameScripts = [
-    script('start', [cmd('toast', { text: R.text('Добро пожаловать в BlockForge!'), sec: 2.5 })]),
+    script('start', [cmd('toast', { text: R.text('Чистая сцена: добавьте свои объекты и правила'), sec: 2.6 })]),
   ];
   return p;
 }
@@ -792,6 +839,14 @@ export const TEMPLATES = [
     tint: '#38bdf8',
     description: 'Прыжки, гравитация, монеты, враг, шипы и финиш. Камера следит за игроком.',
     build: () => buildPlatformer('Мой платформер'),
+  },
+  {
+    id: 'topdown',
+    name: 'Вид сверху',
+    icon: 'arena',
+    tint: '#2dd4bf',
+    description: 'Свободное движение, камера за игроком, кристаллы и враги. Основа для RPG и аркад.',
+    build: () => buildTopDown('Моя арена'),
   },
   {
     id: 'shooter',
@@ -811,16 +866,16 @@ export const TEMPLATES = [
   },
   {
     id: 'blank',
-    name: 'С нуля',
+    name: 'Свободная сцена',
     icon: 'sparkles',
     tint: '#34d399',
-    description: 'Минимальная сцена с игроком, землёй и монетой. Соберите свою игру.',
-    build: () => buildBlank('Новая игра'),
+    description: 'Сцена без жанровых правил и один нейтральный объект. Любой жанр: кликер, головоломка, история, песочница.',
+    build: () => buildBlank('Свободная сцена'),
   },
 ];
 
 export function createProjectFromTemplate(templateId = 'blank', name) {
-  const template = TEMPLATES.find((t) => t.id === templateId) || TEMPLATES[3];
+  const template = TEMPLATES.find((t) => t.id === templateId) || TEMPLATES.find((t) => t.id === 'blank') || TEMPLATES[TEMPLATES.length - 1];
   const project = template.build();
   if (name && name.trim()) project.name = name.trim();
   project.template = template.id;
@@ -830,6 +885,7 @@ export function createProjectFromTemplate(templateId = 'blank', name) {
 
 export function createEmptyProject(name = 'Новая игра', width = 960, height = 540) {
   const p = baseProject(name, width, height);
+  p.settings.gravity = 0;
   const scene = makeScene('Сцена 1', width, height, '#101826');
   p.scenes = [scene];
   p.startScene = scene.id;

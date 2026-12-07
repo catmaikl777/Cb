@@ -7,6 +7,13 @@ import { icon, modal, toast } from './ui.js';
 import { compileStatements } from './compiler.js';
 
 const REPORTER_TYPES = new Set(Object.keys(REPORTERS));
+const GAME_ONLY_EVENTS = new Set(['pointerdown', 'pointerup', 'pointermove']);
+
+function eventAvailable(event, targetId) {
+  if (GAME_ONLY_EVENTS.has(event)) return targetId === '__game__';
+  if (event === 'collide') return targetId !== '__game__';
+  return true;
+}
 
 function cloneBlockTree(block) {
   const copy = deepClone(block);
@@ -597,7 +604,7 @@ export class BlockEditor {
       group.append(el('h4', {}, 'События'));
       const wrap = el('div', { class: 'event-palette' });
       for (const [event, def] of Object.entries(EVENT_DEFS)) {
-        if (event === 'collide' && this.targetId === '__game__') continue;
+        if (!eventAvailable(event, this.targetId)) continue;
         const btn = el('button', { class: 'event-chip', type: 'button' });
         btn.innerHTML = `${icon(def.icon, 15)}<span>${escapeHtml(def.label)}</span>`;
         btn.addEventListener('click', () => this.addEvent(event));
@@ -646,8 +653,8 @@ export class BlockEditor {
   /* ----------------------------- actions ----------------------------- */
 
   addEvent(event) {
-    if (event === 'collide' && this.targetId === '__game__') {
-      toast('Столкновения доступны для объектов, а не для игры', 'error');
+    if (!eventAvailable(event, this.targetId)) {
+      toast(GAME_ONLY_EVENTS.has(event) ? 'Касания экрана доступны для игры, а не для объекта' : 'Столкновения доступны для объектов, а не для игры', 'error');
       return;
     }
     const snap = this.app.capture();
@@ -662,7 +669,7 @@ export class BlockEditor {
 
   openEventPicker() {
     const options = Object.entries(EVENT_DEFS)
-      .filter(([event]) => !(event === 'collide' && this.targetId === '__game__'))
+      .filter(([event]) => eventAvailable(event, this.targetId))
       .map(([event, def]) => ({ event, def }));
     const body = el('div', { class: 'pick-list' });
     for (const { event, def } of options) {

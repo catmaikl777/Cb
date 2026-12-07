@@ -42,12 +42,12 @@ export function compileStatements(blocks, depth = 0) {
 }
 
 function compileScripts(scripts) {
-  const out = { start: [], update: [], key: [], tap: [], collide: [], timer: [] };
+  const out = { start: [], update: [], key: [], tap: [], collide: [], timer: [], pointerdown: [], pointerup: [], pointermove: [] };
   for (const script of scripts || []) {
     if (!script || !script.event) continue;
     const code = compileStatements(script.blocks);
     if (!code.trim()) continue;
-    if (script.event === 'start' || script.event === 'update' || script.event === 'tap') {
+    if (script.event === 'start' || script.event === 'update' || script.event === 'tap' || script.event === 'pointerdown' || script.event === 'pointerup' || script.event === 'pointermove') {
       out[script.event].push({ id: script.id, code });
     } else if (script.event === 'key') {
       out.key.push({ id: script.id, key: script.key || 'Space', code });

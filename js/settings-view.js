@@ -136,18 +136,44 @@ export class SettingsView {
     fields.append(inputRow('Название', name));
 
     const size = el('div', { class: 'grid2' });
+    const sizePresets = [
+      ['960x540', '16:9 · 960×540'],
+      ['540x960', '9:16 · 540×960'],
+      ['800x600', '4:3 · 800×600'],
+      ['600x600', '1:1 · 600×600'],
+    ];
+    const detectFormat = () => sizePresets.find(([value]) => value === `${settings.width}x${settings.height}`)?.[0] || 'custom';
+    let format;
+    const syncFormat = () => { if (format) format.value = detectFormat(); };
     const width = makeInput('number', settings.width, { min: 120, max: 4096, step: 1 });
     width.addEventListener('change', this.change('Размер экрана', (input) => {
       settings.width = Math.min(4096, Math.max(120, Math.round(num(input.value, 960))));
       input.value = settings.width;
+      syncFormat();
     }));
     const height = makeInput('number', settings.height, { min: 120, max: 4096, step: 1 });
     height.addEventListener('change', this.change('Размер экрана', (input) => {
       settings.height = Math.min(4096, Math.max(120, Math.round(num(input.value, 540))));
       input.value = settings.height;
+      syncFormat();
     }));
     size.append(inputRow('Ширина экрана', width), inputRow('Высота экрана', height));
     fields.append(size);
+
+    format = makeSelect([...sizePresets, ['custom', 'Свои размеры']], detectFormat());
+    format.addEventListener('change', () => {
+      if (format.value === 'custom') return;
+      const [w, h] = format.value.split('x').map(Number);
+      if (!w || !h) return;
+      const snapshot = this.app.capture();
+      settings.width = w;
+      settings.height = h;
+      width.value = w;
+      height.value = h;
+      this.app.commitSnapshot(snapshot, 'Формат экрана');
+      this.app.refreshChrome();
+    });
+    fields.append(inputRow('Формат экрана', format));
 
     const physics = el('div', { class: 'grid2' });
     const gravity = makeInput('number', settings.gravity, { min: 0, max: 8000, step: 50 });
@@ -159,7 +185,7 @@ export class SettingsView {
     background.addEventListener('change', this.change('Фон игры', (input) => {
       settings.background = input.value;
     }));
-    physics.append(inputRow('Гравитация, px/с²', gravity), inputRow('Фон вокруг сцены', background));
+    physics.append(inputRow('Гравитация, px/с² (0 — вид сверху)', gravity), inputRow('Фон вокруг сцены', background));
     fields.append(physics);
 
     const sceneOptions = project.scenes.map((scene) => [scene.id, scene.name]);
@@ -172,7 +198,7 @@ export class SettingsView {
   }
 
   cameraCard(settings) {
-    const { card, fields } = makeCard('Камера', 'Слежение работает по тегу объекта. Для платформера обычно player.');
+    const { card, fields } = makeCard('Камера', 'Слежение работает по тегу объекта. Для платформера и вида сверху обычно player.');
     const camera = settings.camera || (settings.camera = {});
     const mode = makeSelect([['fixed', 'Фиксированная'], ['follow', 'Следить за объектом']], camera.mode || 'fixed');
     mode.addEventListener('change', this.change('Режим камеры', (input) => {
