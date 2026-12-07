@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0c1018">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>BlockForge — IDE для 2D игр</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app">
+    <section id="hub" class="hub" aria-label="Менеджер проектов">
+      <div class="hub-bg" aria-hidden="true"></div>
+      <header class="hub-header">
+        <div class="brand-lockup">
+          <img src="assets/icon.svg" alt="" width="46" height="46">
+          <div>
+            <h1>BlockForge</h1>
+            <p>IDE для 2D игр на телефоне и планшете</p>
+          </div>
+        </div>
+        <div class="hub-head-actions">
+          <button class="btn ghost" id="hubHelpBtn" type="button">Как это работает</button>
+          <button class="btn ghost" id="hubImportBtn" type="button">Импорт проекта</button>
+          <button class="btn primary" id="hubNewBtn" type="button">Новый проект</button>
+        </div>
+      </header>
+
+      <main class="hub-main">
+        <section class="hub-section">
+          <div class="section-title"><h2>Мои проекты</h2><span id="projectCount" class="muted"></span></div>
+          <div id="projectGrid" class="project-grid" aria-live="polite"></div>
+          <div id="projectEmpty" class="empty-state hidden">
+            <div class="empty-art" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <h3>Пока пусто</h3>
+            <p>Создайте первую игру из шаблона или с нуля. Всё сохраняется на устройстве.</p>
+            <button class="btn primary" data-action="new">Создать проект</button>
+          </div>
+        </section>
+
+        <section class="hub-section">
+          <div class="section-title"><h2>Шаблоны</h2><span class="muted">готовые игры, которые можно менять</span></div>
+          <div id="templateGrid" class="template-grid"></div>
+        </section>
+
+        <section class="hub-section hub-about">
+          <div class="about-card">
+            <h3>Что внутри</h3>
+            <ul>
+              <li>Визуальные блоки вместо кода — движения, физика, условия, циклы, переменные, звук и эффекты.</li>
+              <li>Редактор сцен с мультитач, сеткой, слоями и камерой.</li>
+              <li>Спрайты, звуки и генератор ассетов; HUD и синтезированная музыка.</li>
+              <li>Мгновенный запуск на телефоне, экспорт игры в один HTML-файл.</li>
+            </ul>
+          </div>
+          <div class="about-card">
+            <h3>Быстрый старт</h3>
+            <ol>
+              <li>Откройте шаблон «Платформер».</li>
+              <li>Вкладка «Сцена» — расставьте объекты.</li>
+              <li>Вкладка «Блоки» — соберите поведение.</li>
+              <li>Нажмите «Играть». Готово!</li>
+            </ol>
+            <p class="muted small">Совет: приложение работает офлайн после первого открытия.</p>
+          </div>
+        </section>
+      </main>
+      <footer class="hub-footer"><span>BlockForge 1.0</span><span>HTML · CSS · JavaScript · без сервера</span></footer>
+    </section>
+
+    <section id="ide" class="ide hidden" aria-label="Редактор">
+      <header class="topbar">
+        <button class="brand-btn" id="btnHub" type="button" title="К проектам">
+          <img src="assets/icon.svg" alt="" width="26" height="26">
+          <span>BlockForge</span>
+        </button>
+        <button class="project-title" id="projectTitleBtn" type="button" title="Настройки проекта">
+          <span id="projectName">Проект</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="btnUndo" type="button" title="Отменить (Ctrl+Z)" aria-label="Отменить">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+          </button>
+          <button class="icon-btn" id="btnRedo" type="button" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+          </button>
+          <button class="icon-btn" id="btnHelp" type="button" title="Справка" aria-label="Справка">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.7v.5"/><path d="M12 17h.01"/></svg>
+          </button>
+          <button class="btn play-btn" id="btnPlay" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <span>Играть</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="ide-body">
+        <nav class="rail" id="rail" aria-label="Разделы редактора">
+          <button class="rail-btn active" data-view="scene" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 4v16"/></svg>
+            <span>Сцена</span>
+          </button>
+          <button class="rail-btn" data-view="blocks" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="8" height="6" rx="1.5"/><rect x="13" y="4" width="8" height="6" rx="1.5"/><rect x="7" y="14" width="10" height="6" rx="1.5"/></svg>
+            <span>Блоки</span>
+          </button>
+          <button class="rail-btn" data-view="assets" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg>
+            <span>Ассеты</span>
+          </button>
+          <button class="rail-btn" data-view="settings" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4.4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4.4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/></svg>
+            <span>Настройки</span>
+          </button>
+        </nav>
+
+        <main id="views" class="views">
+          <section id="view-scene" class="view" aria-label="Редактор сцен"></section>
+          <section id="view-blocks" class="view hidden" aria-label="Блочный редактор"></section>
+          <section id="view-assets" class="view hidden" aria-label="Ассеты"></section>
+          <section id="view-settings" class="view hidden" aria-label="Настройки"></section>
+        </main>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="modalRoot"></div>
+
+  <div id="playOverlay" class="play-overlay hidden" aria-label="Запуск игры">
+    <div class="play-shell">
+      <header class="play-bar">
+        <div class="play-label"><span class="live-dot"></span><span id="playTitle">Предпросмотр</span></div>
+        <div class="play-actions">
+          <button class="btn ghost small" id="btnPlayRestart" type="button">Заново</button>
+          <button class="icon-btn" id="btnPlayFullscreen" type="button" title="Полный экран" aria-label="Полный экран">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          </button>
+          <button class="icon-btn" id="btnPlayClose" type="button" title="Закрыть" aria-label="Закрыть">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </header>
+      <div class="play-stage"><iframe id="playFrame" title="Игра" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-downloads"></iframe></div>
+    </div>
+  </div>
+
+  <input type="file" id="hiddenFile" class="hidden" multiple>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

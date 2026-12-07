@@ -1,0 +1,14 @@
+{
+  "name": "BlockForge — IDE для 2D игр",
+  "short_name": "BlockForge",
+  "description": "Визуальная среда разработки 2D игр для телефона и планшета: сцены, блоки, ассеты, запуск и экспорт.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c1018",
+  "theme_color": "#0c1018",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
